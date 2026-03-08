@@ -1,0 +1,2 @@
+# Note: 'ffmpeg' must be installed system-wide and available in PATH.
+tqdm>=4.66.0

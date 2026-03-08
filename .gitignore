@@ -1,0 +1,26 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+
+# Setup
+.env
+.venv/
+venv/
+ENV/
+env/
+env.bak/
+venv.bak/
+
+# Project Specific
+output_reels/
+*.mp4
+*.mkv
+*.avi
+*.mov
+
+# IDE
+.vscode/
+.idea/
+*.swp
