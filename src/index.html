@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Movie2Reel</title>
+<style>
+  @font-face { font-family: Reel; src: url("/font.ttf"); font-display: swap; }
+  :root {
+    color-scheme: dark;
+    --bg: #0b0a14; --card: #15131f; --field: #1d1a2b; --line: #2d2940;
+    --text: #f2f0fa; --dim: #9c97b5;
+    --a: #ff4d6d; --b: #8b5cf6; --grad: linear-gradient(120deg, var(--a), var(--b));
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; font: 15px/1.5 system-ui, "Segoe UI", sans-serif; color: var(--text); background:
+    radial-gradient(700px 400px at 10% -5%, #8b5cf633, transparent),
+    radial-gradient(600px 400px at 95% 0%, #ff4d6d2b, transparent), var(--bg); min-height: 100vh; }
+  header, main { max-width: 1020px; margin: 0 auto; padding: 0 20px; }
+  header { padding-top: 32px; padding-bottom: 20px; }
+  h1 { margin: 0; font-size: 30px; letter-spacing: -.5px; }
+  h1 span { background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  header p { margin: 4px 0 0; color: var(--dim); }
+  main { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 20px; align-items: start; padding-bottom: 48px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 22px; }
+  h2 { font-size: 13px; text-transform: uppercase; letter-spacing: 1px; color: var(--dim); margin: 0 0 12px; }
+  section + section { margin-top: 24px; }
+  label.field { display: block; font-weight: 600; font-size: 13px; margin: 0 0 6px; }
+  input[type=text], input[type=number], select { width: 100%; padding: 11px 12px; font: inherit; color: var(--text);
+    background: var(--field); border: 1px solid var(--line); border-radius: 10px; }
+  input:focus-visible, select:focus-visible, button:focus-visible, summary:focus-visible, a:focus-visible,
+  .drop:focus-within, .chips input:focus-visible + span { outline: 2px solid var(--b); outline-offset: 2px; }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .row + .row, .gap { margin-top: 14px; }
+
+  .drop { display: block; position: relative; text-align: center; padding: 26px 16px; border: 2px dashed var(--line);
+    border-radius: 14px; cursor: pointer; transition: border-color .15s, background .15s; }
+  .drop:hover, .drop.over { border-color: var(--b); background: #8b5cf614; }
+  .drop input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+  .drop strong { display: block; overflow-wrap: anywhere; }
+  .drop small { color: var(--dim); }
+  .drop .icon { font-size: 30px; }
+
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; border: 0; padding: 0; margin: 0; }
+  .chips legend { font-weight: 600; font-size: 13px; margin-bottom: 6px; padding: 0; }
+  .chips label { position: relative; cursor: pointer; }
+  .chips input { position: absolute; opacity: 0; }
+  .chips span { display: block; padding: 8px 15px; border: 1px solid var(--line); border-radius: 99px; background: var(--field); }
+  .chips input:checked + span { background: var(--grad); border-color: transparent; font-weight: 600; }
+
+  .switch { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .switch input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--b); }
+  .switch input[type=number] { width: 80px; padding: 7px 10px; }
+
+  details { margin-top: 20px; border-top: 1px solid var(--line); padding-top: 14px; }
+  summary { cursor: pointer; color: var(--dim); font-weight: 600; margin-bottom: 4px; }
+
+  button.primary { width: 100%; margin-top: 22px; padding: 14px; font: inherit; font-size: 16px; font-weight: 700; color: #fff;
+    background: var(--grad); border: 0; border-radius: 12px; cursor: pointer; }
+  button.primary:hover { filter: brightness(1.1); }
+  button.primary:disabled { opacity: .5; cursor: default; filter: none; }
+
+  aside { position: sticky; top: 20px; text-align: center; }
+  .phone { position: relative; aspect-ratio: 9 / 16; width: 100%; overflow: hidden; background: #000;
+    border: 6px solid #262236; border-radius: 30px; container-type: inline-size; font-family: Reel, serif; }
+  .phone canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .phone div { position: absolute; left: 0; right: 0; line-height: 1.2; overflow-wrap: anywhere; padding: 0 4cqw;
+    text-shadow: 0 0 2px #000, 0 0 2px #000; }
+  #pvTitle { bottom: calc(100% - 26.04% - 7cqw); font-size: 5.74cqw; }
+  #pvPart { top: 73.96%; font-size: 4.44cqw; }
+  #pvMark { top: 92.19%; font-size: 3.89cqw; opacity: .85; white-space: nowrap; }
+  .estimate { margin: 12px 0 0; color: var(--dim); }
+
+  #progress { margin-top: 20px; }
+  .track { height: 10px; border-radius: 99px; background: var(--field); overflow: hidden; }
+  .track i { display: block; height: 100%; width: 0; background: var(--grad); transition: width .3s; }
+  .track.busy i { width: 35% !important; animation: slide 1.1s ease-in-out infinite; }
+  @keyframes slide { from { transform: translateX(-100%); } to { transform: translateX(300%); } }
+  #status { margin: 10px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+  #status.bad { color: #ff8295; }
+  #status.good { color: #6ee7a8; }
+
+  #results { margin-top: 18px; }
+  .zip { display: block; text-align: center; padding: 12px; border-radius: 12px; background: var(--grad); color: #fff; font-weight: 700; text-decoration: none; }
+  #results h3 { font-size: 13px; color: var(--dim); margin: 18px 0 6px; overflow-wrap: anywhere; }
+  #results ul { list-style: none; margin: 10px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 8px; }
+  #results li a { display: block; text-align: center; padding: 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--field); color: var(--text); text-decoration: none; }
+  #results li a:hover { border-color: var(--b); }
+
+  footer { text-align: center; color: var(--dim); font-size: 13px; padding: 0 20px 28px; }
+  @media (max-width: 760px) {
+    main { grid-template-columns: minmax(0, 1fr); }
+    aside { position: static; max-width: 240px; width: 100%; margin: 0 auto; }
+    .row { grid-template-columns: 1fr; }
+  }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>🎬 <span>Movie2Reel</span></h1>
+  <p>Turn a long video into ready-to-post vertical reels. Everything stays on this computer.</p>
+</header>
+
+<main>
+  <form id="form" class="card">
+    <section>
+      <h2>1 · Video</h2>
+      <label class="drop" id="drop">
+        <input id="file" type="file" accept="video/*,.mkv" required>
+        <span class="icon" aria-hidden="true">📁</span>
+        <strong id="fileName">Drop a video here or click to choose</strong>
+        <small id="fileInfo">MP4, MKV, MOV, AVI, WEBM · up to 20 GB</small>
+      </label>
+    </section>
+
+    <section>
+      <h2>2 · Text on the reel</h2>
+      <div class="row">
+        <div>
+          <label class="field" for="title">Title</label>
+          <input id="title" type="text" maxlength="150" placeholder="My Video" required>
+        </div>
+        <div>
+          <label class="field" for="watermark">Watermark / your handle</label>
+          <input id="watermark" type="text" maxlength="60" placeholder="@yourname (optional)">
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2>3 · Style</h2>
+      <fieldset class="chips">
+        <legend>Background</legend>
+        <label><input type="radio" name="background" value="blur" checked><span>Blurred</span></label>
+        <label><input type="radio" name="background" value="crop"><span>Fill screen</span></label>
+        <label><input type="radio" name="background" value="black"><span>Black bars</span></label>
+      </fieldset>
+      <fieldset class="chips gap">
+        <legend>Length of each reel</legend>
+        <label><input type="radio" name="length" value="30"><span>30s</span></label>
+        <label><input type="radio" name="length" value="59" checked><span>59s</span></label>
+        <label><input type="radio" name="length" value="90"><span>90s</span></label>
+        <label><input type="radio" name="length" value="180"><span>3 min</span></label>
+        <label><input type="radio" name="length" value="custom"><span>Custom</span></label>
+      </fieldset>
+      <div class="gap" id="customBox" hidden>
+        <label class="field" for="custom">Seconds per reel</label>
+        <input id="custom" type="number" min="1" value="45">
+      </div>
+    </section>
+
+    <section>
+      <h2>4 · Organise</h2>
+      <div class="switch">
+        <input id="organise" type="checkbox">
+        <label for="organise">Group reels into folders of</label>
+        <input id="batch" type="number" min="1" value="15" aria-label="Reels per folder">
+      </div>
+    </section>
+
+    <details>
+      <summary>More options</summary>
+      <div class="row">
+        <div>
+          <label class="field" for="start">Start at</label>
+          <input id="start" type="text" placeholder="0:00">
+        </div>
+        <div>
+          <label class="field" for="end">End at</label>
+          <input id="end" type="text" placeholder="end of video">
+        </div>
+      </div>
+      <div class="gap">
+        <label class="field" for="resolution">Quality</label>
+        <select id="resolution">
+          <option value="1080x1920">Full HD (1080×1920)</option>
+          <option value="720x1280">HD, faster (720×1280)</option>
+        </select>
+      </div>
+    </details>
+
+    <button class="primary" id="go">Create reels</button>
+
+    <div id="progress" hidden>
+      <div class="track" id="track" role="progressbar" aria-label="Progress" aria-valuemin="0" aria-valuemax="100"><i id="fill"></i></div>
+    </div>
+    <p id="status" role="status"></p>
+    <div id="results"></div>
+  </form>
+
+  <aside aria-label="Preview">
+    <h2>Preview</h2>
+    <div class="phone">
+      <canvas id="canvas" width="270" height="480"></canvas>
+      <div id="pvTitle">My Video</div>
+      <div id="pvPart">Part 1</div>
+      <div id="pvMark"></div>
+    </div>
+    <p class="estimate" id="estimate">Choose a video to see how many reels you'll get.</p>
+  </aside>
+</main>
+
+<footer>Only use footage you own or are licensed to use.</footer>
+
+<script>
+const TOKEN = "__TOKEN__";
+const el = id => document.getElementById(id);
+const chosen = name => document.querySelector(`input[name=${name}]:checked`).value;
+const video = document.createElement("video");
+video.muted = true;
+video.preload = "auto";
+let videoUrl = "";
+
+el("watermark").value = localStorage.getItem("watermark") || "";
+
+function seconds() {
+  return Number(chosen("length") === "custom" ? el("custom").value : chosen("length"));
+}
+
+function clock(value) {
+  value = Math.round(value);
+  const h = Math.floor(value / 3600), m = Math.floor(value / 60) % 60, s = value % 60;
+  return (h ? h + ":" + String(m).padStart(2, "0") : m) + ":" + String(s).padStart(2, "0");
+}
+
+function time(text) {
+  return /^(\d+:){0,2}\d+(\.\d+)?$/.test(text) ? text.split(":").reduce((sum, p) => sum * 60 + Number(p), 0) : null;
+}
+
+function drawPreview() {
+  const canvas = el("canvas"), g = canvas.getContext("2d"), W = canvas.width, H = canvas.height;
+  const mode = chosen("background");
+  g.filter = "none";
+  g.fillStyle = "#000";
+  g.fillRect(0, 0, W, H);
+  const ready = video.videoWidth > 0;
+  const vw = ready ? video.videoWidth : 16, vh = ready ? video.videoHeight : 9;
+  const source = ready ? video : null;
+  const paint = scale => {
+    const w = vw * scale, h = vh * scale, x = (W - w) / 2, y = (H - h) / 2;
+    if (source) return g.drawImage(source, x, y, w, h);
+    const fill = g.createLinearGradient(x, y, x + w, y + h);
+    fill.addColorStop(0, "#ff4d6d");
+    fill.addColorStop(1, "#8b5cf6");
+    g.fillStyle = fill;
+    g.fillRect(x, y, w, h);
+  };
+  const cover = Math.max(W / vw, H / vh);
+  if (mode === "crop") return paint(cover);
+  if (mode === "blur") {
+    g.filter = "blur(10px) brightness(.7)";
+    paint(cover * 1.1);
+    g.filter = "none";
+  }
+  paint(Math.min(W / vw, H * 0.32 / vh));
+}
+
+function update() {
+  el("pvTitle").textContent = el("title").value.trim() || "My Video";
+  el("pvMark").textContent = el("watermark").value.trim();
+  el("customBox").hidden = chosen("length") !== "custom";
+  el("batch").disabled = !el("organise").checked;
+
+  if (isFinite(video.duration) && video.duration > 0 && seconds() > 0) {
+    const from = time(el("start").value.trim()) || 0;
+    const to = Math.min(time(el("end").value.trim()) ?? video.duration, video.duration);
+    const count = to > from ? Math.max(1, Math.ceil((to - from) / seconds() - 1e-6)) : 0;
+    let text = count ? `About ${count} reel${count > 1 ? "s" : ""} from ${clock(to - from)}` : "Check the start and end times.";
+    const size = Number(el("batch").value);
+    if (count && el("organise").checked && size > 0) {
+      const folders = Math.ceil(count / size);
+      text += `, in ${folders} folder${folders > 1 ? "s" : ""}`;
+    }
+    el("estimate").textContent = text;
+  } else {
+    el("estimate").textContent = el("file").files[0]
+      ? "No preview for this format. It will still be converted."
+      : "Choose a video to see how many reels you'll get.";
+  }
+  drawPreview();
+}
+
+function useFile() {
+  const file = el("file").files[0];
+  if (videoUrl) URL.revokeObjectURL(videoUrl);
+  videoUrl = "";
+  video.removeAttribute("src");
+  video.load();
+  if (file) {
+    el("fileName").textContent = file.name;
+    el("fileInfo").textContent = (file.size / 1048576).toFixed(1) + " MB · click to change";
+    if (!el("title").value) el("title").value = file.name.replace(/\.[^.]+$/, "").replace(/[._]+/g, " ").slice(0, 150);
+    videoUrl = URL.createObjectURL(file);
+    video.src = videoUrl;
+  }
+  update();
+}
+
+video.addEventListener("loadedmetadata", () => { video.currentTime = Math.min(1, (video.duration || 2) / 2); });
+for (const name of ["loadeddata", "seeked", "error"]) video.addEventListener(name, update);
+
+el("file").addEventListener("change", useFile);
+el("form").addEventListener("input", event => { if (event.target !== el("file")) update(); });
+
+for (const type of ["dragover", "drop"]) window.addEventListener(type, event => event.preventDefault());
+el("drop").addEventListener("dragover", () => el("drop").classList.add("over"));
+el("drop").addEventListener("dragleave", () => el("drop").classList.remove("over"));
+el("drop").addEventListener("drop", event => {
+  el("drop").classList.remove("over");
+  if (el("go").disabled || !event.dataTransfer.files.length) return;
+  el("file").files = event.dataTransfer.files;
+  useFile();
+});
+
+function progress(fraction, message) {
+  el("progress").hidden = false;
+  el("track").classList.toggle("busy", fraction === null);
+  if (fraction === null) {
+    el("track").removeAttribute("aria-valuenow");
+  } else {
+    el("fill").style.width = fraction * 100 + "%";
+    el("track").setAttribute("aria-valuenow", Math.round(fraction * 100));
+  }
+  el("status").className = "";
+  el("status").textContent = message;
+}
+
+function finish(message, good) {
+  el("progress").hidden = true;
+  el("status").className = good ? "good" : "bad";
+  el("status").textContent = message;
+  el("go").disabled = false;
+  el("go").textContent = "Create reels";
+}
+
+function link(href, text) {
+  const anchor = document.createElement("a");
+  anchor.href = href;
+  anchor.download = "";
+  anchor.textContent = text;
+  return anchor;
+}
+
+function showResults(id, job) {
+  const base = `/files/${id}/`;
+  const zip = link(base + "reels.zip", "⬇ Download all (zip)");
+  zip.className = "zip";
+  el("results").append(zip);
+  for (const group of job.groups) {
+    if (group.name) {
+      const heading = document.createElement("h3");
+      heading.textContent = "📂 " + group.name;
+      el("results").append(heading);
+    }
+    const list = document.createElement("ul");
+    for (const name of group.files) {
+      const item = document.createElement("li");
+      const anchor = link(base + encodeURIComponent(name), "Part " + name.match(/_(\d+)\.mp4$/)[1]);
+      anchor.title = name;
+      item.append(anchor);
+      list.append(item);
+    }
+    el("results").append(list);
+  }
+}
+
+async function poll(id) {
+  let job;
+  try {
+    const reply = await fetch("/api/jobs/" + id);
+    job = await reply.json();
+    if (!reply.ok) throw new Error(job.error);
+  } catch (error) {
+    return finish("Lost contact with Movie2Reel. Is it still running?");
+  }
+  if (job.state === "running") {
+    if (job.total && job.done) progress(job.done / job.total, `Creating reels: ${job.done} of ${job.total} done`);
+    else progress(null, job.total ? `Creating reel 1 of ${job.total}...` : "Reading the video...");
+    return setTimeout(poll, 1000, id);
+  }
+  if (job.files.length) showResults(id, job);
+  if (job.state !== "done") return finish("Failed: " + job.error);
+  finish(`Done! ${job.files.length} reel${job.files.length > 1 ? "s" : ""} ready. ${job.error}`, !job.error);
+}
+
+el("form").addEventListener("submit", event => {
+  event.preventDefault();
+  const file = el("file").files[0];
+  const query = new URLSearchParams({
+    filename: file.name,
+    background: chosen("background"),
+    duration: seconds() || "",
+    batch: el("organise").checked ? el("batch").value || 15 : 0,
+  });
+  for (const name of ["title", "watermark", "start", "end", "resolution"]) query.set(name, el(name).value.trim());
+  localStorage.setItem("watermark", el("watermark").value.trim());
+
+  el("results").replaceChildren();
+  el("go").disabled = true;
+  el("go").textContent = "Working...";
+  progress(0, "Uploading...");
+
+  const request = new XMLHttpRequest();
+  request.open("POST", "/api/jobs?" + query);
+  request.setRequestHeader("X-Token", TOKEN);
+  request.upload.onprogress = e => progress(e.loaded / e.total, `Uploading: ${Math.round(e.loaded / e.total * 100)}%`);
+  request.onerror = () => finish("Upload failed.");
+  request.onload = () => {
+    let data = {};
+    try { data = JSON.parse(request.responseText); } catch (error) {}
+    if (request.status !== 202) return finish(data.error || "Upload failed.");
+    progress(null, "Reading the video...");
+    poll(data.id);
+  };
+  request.send(file);
+});
+
+update();
+</script>
+</body>
+</html>

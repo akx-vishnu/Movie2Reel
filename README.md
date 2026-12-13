@@ -1,150 +1,115 @@
-# Movie2Reel 🎬
+# 🎬 Movie2Reel
 
-Movie2Reel is a powerful and easy-to-use Python CLI tool designed to help content creators efficiently split long videos (like movies or lengthy gameplays) into multiple short 9:16 vertical parts (reels). These split parts are highly optimized for platforms like **TikTok**, **Instagram Reels**, and **YouTube Shorts**. 
+[![tests](https://github.com/akx-vishnu/Movie2Reel/actions/workflows/tests.yml/badge.svg)](https://github.com/akx-vishnu/Movie2Reel/actions/workflows/tests.yml)
+![Python](https://img.shields.io/badge/python-3.8%2B-blue)
+![FFmpeg](https://img.shields.io/badge/requires-FFmpeg-green)
 
-Beyond simply cutting the video, Movie2Reel automatically overlays:
-- The movie/video title (centered at the top)
-- The sequential part number (at the bottom)
-- Your custom copyright or channel handle text (at the very bottom)
+Turn a long video into ready-to-post **9:16 vertical reels** for TikTok, Instagram Reels and YouTube Shorts, with your title, part numbers and your own watermark. Use it from a web page or the command line. Everything runs on your own computer.
 
-It also includes a handy `organize` command to group your generated reels into manageable batch folders, making uploading a breeze!
+![Movie2Reel web interface](docs/web.jpg)
 
----
+## ✨ Features
 
-## 🚀 Features
+- **Web interface** with drag and drop, a live preview, a reel-count estimate and zip download
+- **Automatic splitting** into parts of 59 seconds (or any length), evening out a very short last part
+- **Three vertical styles:** blurred background, fill the screen, or black bars
+- **Your watermark:** type your own handle, or leave it empty
+- **Trim** intros and credits with start and end times
+- **Organise** reels into batch folders, so you know what you've uploaded
+- **Resume** an interrupted run (command line)
 
-- **Automated Splitting**: Divides hours of footage into perfect 59-second (configurable) chunks.
-- **Vertical Formatting (9:16)**: Automatically crops and pads standard widescreen videos for mobile viewing.
-- **Dynamic Text Overlays**: Burns your titles and branding directly into the video.
-- **Interactive Wizard**: A user-friendly, step-by-step CLI interface that requires no command-line knowledge.
-- **Batch Organization**: Automatically groups output files into folders of 15 (or any number), so you can easily track what you've uploaded.
+## 🚀 Quick start
 
----
+You need **Python 3.8+** and **FFmpeg** (both `ffmpeg` and `ffprobe` on your `PATH`).
 
-## 📋 Requirements & Setup
-
-Before running Movie2Reel, please ensure you have the following installed:
-
-1. **Python 3.8+**
-   Ensure Python is installed and accessible via your command line.
-   
-2. **FFmpeg (Crucial Requirement)**
-   Movie2Reel relies heavily on `ffmpeg` for video processing. It **must** be installed and added to your system's `PATH`.
-   - **Windows**: [Download FFmpeg for Windows](https://ffmpeg.org/download.html) (We recommend downloading a pre-built executable and adding its `bin` folder to your Environment Variables).
-   - **Mac**: `brew install ffmpeg`
-   - **Linux**: `sudo apt install ffmpeg`
-
-3. **Python Packages**
-   Install the required Python dependencies (mostly `tqdm` for progress bars):
-   ```bash
-   pip install -r requirements.txt
-   ```
-
----
-
-## 🛠️ How to Use
-
-Movie2Reel offers two ways to operate: an **Interactive Mode** (best for beginners) and a **CLI Mode** (best for advanced users or automation scripts).
-
-### 1. Interactive Mode (Easiest)
-If you run the script directly without any arguments, it will launch an interactive wizard that guides you through every step.
+| System | Install FFmpeg |
+|---|---|
+| Windows | `winget install ffmpeg` |
+| macOS | `brew install ffmpeg` |
+| Linux | `sudo apt install ffmpeg` |
 
 ```bash
-python main.py
+git clone https://github.com/akx-vishnu/Movie2Reel.git
+cd Movie2Reel
+pip install -r requirements.txt
+python main.py web
 ```
 
-**Walkthrough:**
-1. The script will ask if you want to **Split** a video or **Organize** existing reels.
-2. If splitting, it asks for the video path (e.g., `C:\Videos\MyMovie.mp4`).
-3. It asks for the Movie Title (e.g., `The Matrix`).
-4. It will then prompt you for optional settings (Output Directory, Reel duration in seconds, Resolution, Copyright Text). You can simply press `Enter` to accept the safe defaults for these.
-5. Sit back and watch the progress bar as `ffmpeg` processes your video!
+The page opens at `http://127.0.0.1:8765`. Choose a video, type a title, click **Create reels**.
 
-### 2. Command-Line Interface (CLI) Mode
+## 🌐 Web interface
 
-For power users, Movie2Reel provides two commands: `split` and `organize`.
+1. Drop in a video (MP4, MKV, MOV, AVI, WEBM, up to 20 GB).
+2. Type a title and, if you like, your handle.
+3. Pick a background and reel length.
+4. Optionally group the reels into folders. The zip then contains one folder per batch.
+5. Download everything as a zip, or one reel at a time.
 
-#### Splitting a Video
-Use the `split` command to convert an input video into vertical parts.
+Reels are kept under `output_reels/web/`. Delete that folder when you're done.
 
-**Basic Example:**
+> **Local use only.** The server listens on `127.0.0.1` and has no logins or usage limits. Do not expose it to a network or host it publicly.
+
+## ⌨️ Command line
+
+Run `python main.py` with no arguments for a guided, question-by-question mode.
+
+### Split
+
 ```bash
-python main.py split --input video.mp4 --title "The Dark Knight"
+python main.py split -i video.mp4 -t "My Travel Vlog"
+python main.py split -i gameplay.mkv -t "Funny Moments" -d 45 -w "@yourname" --start 1:30
 ```
 
-**Advanced Example with Custom Settings:**
+| Option | Meaning | Default |
+|---|---|---|
+| `-i`, `--input` | Video file (required) | |
+| `-t`, `--title` | Title shown on each reel (required) | |
+| `-w`, `--watermark` | Your handle (`-c` and `--copyright` also work) | `WATERMARK_TEXT` variable, else none |
+| `-d`, `--duration` | Seconds per reel | `59` |
+| `-b`, `--background` | `blur`, `crop` or `black` | `blur` |
+| `--start`, `--end` | Seconds, `MM:SS` or `HH:MM:SS` | whole video |
+| `-r`, `--resolution` | `WIDTHxHEIGHT` | `1080x1920` |
+| `-o`, `--output` | Output folder | `output_reels` |
+| `-f`, `--font` | TTF font file | bundled Quattrocento Bold |
+| `--resume` | Keep reels that already exist (use the same settings) | off |
+
+Reels are named `My_Travel_Vlog_movie_part_1.mp4`, `..._part_2.mp4` and so on.
+
+### Organise
+
 ```bash
-python main.py split -i "long_gameplay.mkv" -t "GTA V Funny Moments" -d 45 -c "@MyGamingChannel"
+python main.py organize                      # 15 reels per folder
+python main.py organize --dir my_folder --batch-size 10
 ```
 
-**Optional Arguments for `split`:**
-- `-i, --input`: Path to the input video file (Required).
-- `-t, --title`: Title of the video to display on the reels (Required).
-- `-o, --output`: Output directory (Default: `output_reels`).
-- `-f, --font`: Path to the `.ttf` font file (Default: `assets/Quattrocento-Bold.ttf`).
-- `-c, --copyright`: Copyright/handle text (Default: `@z_moviehub`).
-- `-d, --duration`: Duration of each reel in seconds (Default: `59`).
-- `-r, --resolution`: Output resolution in WIDTHxHEIGHT format (Default: `1080x1920`).
+Creates folders such as `My_Travel_Vlog_batch_1`. Only reels made by this tool are moved, existing files are never overwritten, and running it again tops up the last batch.
 
-#### Organizing Generated Reels
-Uploading 200 parts manually can be hard to track. The `organize` command groups these files into sub-folders.
-
-**Basic Example:**
-```bash
-python main.py organize
-```
-This looks inside the `output_reels` directory and moves files into subdirectories like `batch_1`, `batch_2`, etc., containing 15 files each.
-
-**Advanced Example:**
-```bash
-python main.py organize --dir "my_custom_output" --batch-size 10
-```
-
----
-
-## Output Naming Conventions
-
-Movie2Reel automatically names your generated files and organized folders based on the **Movie Title** you provide. Any spaces in the title are replaced with underscores (`_`).
-
-### 1. Generated Video Files (Reels)
-**Format:** `{Title_With_Underscores}_movie_part_{Number}.mp4`
-
-**Example:** If your title is `"The Dark Knight"`, the output files will be:
-- `The_Dark_Knight_movie_part_1.mp4`
-- `The_Dark_Knight_movie_part_2.mp4`
-- `The_Dark_Knight_movie_part_3.mp4`
-
-### 2. Organized Folders (Batches)
-**Format:** `{Title_With_Underscores}_batch_{Number}`
-
-**Example:** Using the same title, the batch folders will be:
-- `The_Dark_Knight_batch_1` *(contains parts 1 through 15)*
-- `The_Dark_Knight_batch_2` *(contains parts 16 through 30)*
-
----
-
-## 📁 Project Structure
+## 📁 Project structure
 
 ```text
 Movie2Reel/
-│
-├── assets/
-│   └── Quattrocento-Bold.ttf   # Default font used for text overlays
+├── main.py              # Command line and interactive mode
 ├── src/
-│   ├── utils.py                # Helper functions (e.g., checking ffmpeg)
-│   ├── filesplitter.py         # Logic for organizing output files into batches
-│   └── movie2reel.py         # Core ffmpeg processing logic
-│
-├── main.py                     # Entry point for the application
-├── requirements.txt            # Python dependencies
-├── .gitignore                  # Git ignore rules
-└── README.md                   # Project documentation
+│   ├── movie2reel.py    # Splitting and FFmpeg filters
+│   ├── filesplitter.py  # Batch folders
+│   ├── web.py           # Local web server
+│   ├── index.html       # Web page
+│   └── utils.py
+├── assets/              # Default font (Quattrocento, SIL Open Font License)
+├── tests/
+└── docs/
 ```
 
----
+## ✅ Tests
+
+```bash
+python -m unittest discover tests
+```
+
+## ⚖️ Use your own footage
+
+Only use videos you own or are licensed to use. Posting parts of other people's films or shows is copyright infringement, and a watermark does not change that.
 
 ## 🤝 Contributing
-Feel free to fork this project, submit pull requests, or open issues to suggest new features or report bugs!
 
-## 📜 License
-This project is open-source. Feel free to use and modify it as needed.
+Issues and pull requests are welcome.

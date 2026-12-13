@@ -1,56 +1,63 @@
 import os
-import shutil
 import re
-from math import ceil
+import shutil
 
-def extract_part_number(filename):
-    """Extracts the number after 'part_' in the filename, returns 0 if not found."""
-    match = re.search(r'part_(\d+)', filename)
-    return int(match.group(1)) if match else 0
+# Only files this tool produced are ever moved.
+REEL_NAME = re.compile(r"^(.+)_movie_part_(\d+)\.mp4$")
 
-def extract_movie_title(filename):
-    """Extracts the movie title prefix by stripping the standard suffix."""
-    # Matches everything before '_movie_part_'
-    match = re.search(r'^(.*?)_movie_part_\d+\.mp4$', filename)
-    if match:
-        return match.group(1)
-    
-    # Fallback to the original logic
-    return filename.split("_")[0].strip()
 
 def split_files_into_folders(source_folder, files_per_folder=15):
-    if not os.path.exists(source_folder):
-        print(f"❌ Source folder '{source_folder}' not found.")
-        return
+    """Moves reels into <title>_batch_N folders. Returns the number of files moved.
 
-    # Get all .mp4 files (ignore subfolders)
-    files = [f for f in os.listdir(source_folder) if os.path.isfile(os.path.join(source_folder, f)) and f.endswith(".mp4")]
-    if not files:
-        print(f"No .mp4 files found in '{source_folder}'.")
-        return
+    Safe to run again: it tops up the last batch and never overwrites a file.
+    """
+    if files_per_folder <= 0:
+        raise ValueError("Batch size must be greater than 0.")
+    if not os.path.isdir(source_folder):
+        print(f"Source folder '{source_folder}' not found.")
+        return 0
 
-    # Group files by extracted movie title prefix
     grouped = {}
-    for file_name in files:
-        prefix = extract_movie_title(file_name)
-        grouped.setdefault(prefix, []).append(file_name)
+    for name in os.listdir(source_folder):
+        match = REEL_NAME.match(name)
+        if match and os.path.isfile(os.path.join(source_folder, name)):
+            grouped.setdefault(match.group(1), []).append((int(match.group(2)), name))
 
-    # Process each group separately
-    for prefix, group_files in grouped.items():
-        # Sort the files in ascending order based on part number
-        group_files.sort(key=extract_part_number)
-        total_files = len(group_files)
-        total_folders = ceil(total_files / files_per_folder)
-        print(f"\n📂 Processing '{prefix}' ({total_files} files):")
+    if not grouped:
+        print(f"No reels found in '{source_folder}'.")
+        return 0
 
-        for i in range(total_folders):
-            folder_name = os.path.join(source_folder, f"{prefix}_batch_{i+1}")
-            os.makedirs(folder_name, exist_ok=True)
+    moved = 0
+    for title, reels in grouped.items():
+        batches = _existing_batches(source_folder, title)
+        taken = {name for names in batches.values() for name in names}
+        number = max(batches, default=1)
+        count = len(batches.get(number, ()))
+        print(f"\nProcessing '{title}' ({len(reels)} files):")
 
-            batch = group_files[i * files_per_folder:(i + 1) * files_per_folder]
-            for file_name in batch:
-                shutil.move(os.path.join(source_folder, file_name), os.path.join(folder_name, file_name))
+        for _, name in sorted(reels):
+            if name in taken:
+                print(f"  Skipped {name}: already in a batch folder.")
+                continue
+            if count >= files_per_folder:
+                number, count = number + 1, 0
+            folder = os.path.join(source_folder, f"{title}_batch_{number}")
+            os.makedirs(folder, exist_ok=True)
+            shutil.move(os.path.join(source_folder, name), os.path.join(folder, name))
+            print(f"  {name} -> {os.path.basename(folder)}")
+            count += 1
+            moved += 1
 
-            print(f"  Moved {len(batch)} files to {os.path.basename(folder_name)}")
+    print(f"\nOrganized {moved} file(s).")
+    return moved
 
-    print("\n✅ All files have been grouped, sorted, and organized.")
+
+def _existing_batches(source_folder, title):
+    pattern = re.compile(re.escape(title) + r"_batch_(\d+)")
+    batches = {}
+    for entry in os.listdir(source_folder):
+        match = pattern.fullmatch(entry)
+        path = os.path.join(source_folder, entry)
+        if match and os.path.isdir(path):
+            batches[int(match.group(1))] = [n for n in os.listdir(path) if REEL_NAME.match(n)]
+    return batches
