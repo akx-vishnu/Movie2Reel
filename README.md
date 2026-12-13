@@ -113,3 +113,7 @@ Only use videos you own or are licensed to use. Posting parts of other people's 
 ## 🤝 Contributing
 
 Issues and pull requests are welcome.
+
+## 📜 License
+
+[MIT](LICENSE). The bundled Quattrocento font is not covered by it; it is licensed under the [SIL Open Font License](https://openfontlicense.org).
