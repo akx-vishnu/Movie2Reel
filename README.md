@@ -117,3 +117,9 @@ Issues and pull requests are welcome.
 ## 📜 License
 
 [MIT](LICENSE). The bundled Quattrocento font is not covered by it; it is licensed under the [SIL Open Font License](https://openfontlicense.org).
+
+## Author
+
+Built by [Akshaj V Nair](https://akshajvnair.vercel.app).
+
+[![GitHub: akx-vishnu](https://img.shields.io/badge/GitHub-akx--vishnu-181717?logo=github)](https://github.com/akx-vishnu)
